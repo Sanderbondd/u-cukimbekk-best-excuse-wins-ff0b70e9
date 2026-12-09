@@ -39,5 +39,21 @@ if not 1 <= len(ENTRY) <= 140 or not ENTRY.strip():
 
 out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
 os.makedirs(out_dir, exist_ok=True)
-with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
+out_path = os.path.join(out_dir, "entry.txt")
+with open(out_path, "w", encoding="utf-8") as f:
     f.write(ENTRY)
+
+# Post-write verification: read the file back and assert byte-for-byte
+# equality with the intended line. A truncated, re-encoded or otherwise
+# mangled write must fail loudly instead of producing a bad entry.
+with open(out_path, "rb") as f:
+    written = f.read()
+if written != ENTRY.encode("utf-8"):
+    sys.stderr.write(
+        f"error: verification failed: entry.txt content does not match "
+        f"the intended line (wrote {len(written)} bytes, "
+        f"expected {len(ENTRY.encode('utf-8'))})\n"
+    )
+    sys.exit(1)
+
+print(f"Wrote {out_path} ({len(ENTRY)} characters, verified byte-for-byte).")
